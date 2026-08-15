@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d1117">
+<title>竹知了 · 3D 竹蝉玩具仿真</title>
+<meta name="description" content="竹知了（竹蝉）3D 仿真网页游戏：搓动竹签让竹片旋转发声，Web Audio 实时合成蝉鸣，支持鼠标/触摸/摇一摇/摄像头手势，挑战连续鸣叫与最高转速。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%8B%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 3D 画布容器 -->
+  <div id="stage" aria-hidden="true"></div>
+
+  <!-- 顶部栏 -->
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-emoji">🎋</span>
+      <div class="brand-text">
+        <h1>竹知了</h1>
+        <span>Bamboo Cicada · 传统竹蝉玩具</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="gestureBtn" class="chip" type="button">🙌 手势</button>
+      <button id="muteBtn" class="chip" type="button">🔊 静音</button>
+      <button id="helpBtn" class="chip" type="button">❓ 玩法</button>
+    </div>
+  </header>
+
+  <!-- 手势状态提示 -->
+  <div id="gestureStatus" class="gesture-status" hidden></div>
+
+  <!-- 底部仪表面板 -->
+  <section id="panel">
+    <div class="metrics">
+      <div class="metric">
+        <label>转速</label>
+        <div class="num rpm-num"><span id="rpmVal">0</span><small>RPM</small></div>
+        <div class="bar"><i id="rpmBar" style="width:0%"></i></div>
+        <div class="sub">峰值 <b id="rpmPeak">0</b></div>
+      </div>
+      <div class="metric">
+        <label>音调 · 音量</label>
+        <div class="num"><span id="freqVal">—</span><small>Hz</small></div>
+        <div class="bar vol"><i id="volBar" style="width:0%"></i></div>
+        <div class="sub">转速越快越高越响</div>
+      </div>
+      <div class="metric">
+        <label>连续鸣叫</label>
+        <div class="num"><span id="streakVal">0.0</span><small>s</small></div>
+        <div class="bar streak"><i id="streakBar" style="width:0%"></i></div>
+        <div class="sub">最好 <b id="streakBest">0.0</b>s</div>
+      </div>
+      <div class="metric">
+        <label>得分</label>
+        <div class="num"><span id="scoreVal">0</span></div>
+        <div class="bar score"><i id="scoreBar" style="width:0%"></i></div>
+        <div class="sub">最好 <b id="scoreBest">0</b></div>
+      </div>
+    </div>
+    <div id="targetStrip">🎯 挑战：连续鸣叫 10s · 冲刺 4000 RPM（里程碑 3/5/10/20/30/60s）</div>
+  </section>
+
+  <!-- 开始遮罩 -->
+  <div id="overlay">
+    <div class="overlay-inner">
+      <h1>🎋 竹知了</h1>
+      <p class="ov-sub">竹蝉玩具 · 3D 仿真 · 实时合成蝉鸣</p>
+      <button id="startBtn" type="button">▶ 点击开始（开启声音）</button>
+      <div class="rub-demo" aria-hidden="true">
+        <div class="rub-scene">
+          <span class="hand left">🖐️</span>
+          <span class="stick"></span>
+          <span class="hand right">🤚</span>
+        </div>
+        <p class="rub-caption">上下搓动竹签</p>
+      </div>
+      <ul class="hints">
+        <li>🖱️ 上下拖动 / 手指竖搓 = 搓动竹签</li>
+        <li>↔️ 左右拖动 = 旋转视角 · 右键拖动 = 任意视角</li>
+        <li>🖲️ 滚轮 / 双指捏合 = 缩放</li>
+        <li>📱 手机摇一摇 = 加速 · 🙌 手势搓动</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 停转时的搓动提示 -->
+  <div id="rubHint" class="rub-hint">👐 上下搓动竹签，让它转起来</div>
+
+  <!-- 提示气泡 -->
+  <div id="toast" aria-live="polite"></div>
+
+  <!-- 玩法说明弹窗 -->
+  <div id="helpModal" class="modal" hidden>
+    <div class="modal-card">
+      <button class="modal-close" data-close="1" aria-label="关闭">×</button>
+      <h2>🎋 竹知了怎么玩</h2>
+      <p class="modal-desc">传统竹蝉玩具：竹签上串着一片薄竹片，搓动竹签让竹片高速旋转、切割空气发出蝉鸣。</p>
+      <ul class="modal-list">
+        <li><b>搓动发声</b>：上下拖动（鼠标/手指）搓竹签；手机可「摇一摇」；开启摄像头后可用手掌搓动。</li>
+        <li><b>声音原理</b>：转速越快，声音越响、音调越高；转速慢下来声音变闷变低，直至停下消失。</li>
+        <li><b>旋转视角</b>：左右拖动旋转；按住右键拖动任意角度；滚轮或双指捏合缩放。</li>
+        <li><b>挑战玩法</b>：让它<b>连续鸣叫</b>更久、<b>转速</b>冲更高，实时计分，纪录自动保存本机。</li>
+      </ul>
+      <div class="modal-foot">
+        <button class="chip" id="resetBtn" type="button">🗑 清零最好成绩</button>
+        <button class="chip primary" data-close="1" type="button">开始玩</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自动化测试输出（隐藏） -->
+  <div id="autotest-out" hidden></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

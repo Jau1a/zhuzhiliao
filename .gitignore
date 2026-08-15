@@ -1,0 +1,17 @@
+# 依赖与缓存
+node_modules/
+.npm-cache/
+
+# MediaPipe 的 module 加载变体（未使用，减小仓库体积）
+vendor/mediapipe/wasm/*_module_*
+
+# 测试与临时产物
+test/edge-profile/
+test/autotest-dom.html
+test/download-model.js
+*.log
+*.tmp
+
+# 系统文件
+Thumbs.db
+.DS_Store
